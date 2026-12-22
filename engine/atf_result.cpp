@@ -177,7 +177,7 @@ parse_with_reason_and_arg(const std::string& status, const std::string& rest)
     using engine::atf_result;
 
     std::string::size_type delim = rest.find_first_of(":(");
-    if (delim == std::string::npos)
+    if (delim != 0)
         throw engine::format_error(F("Invalid format for '%s' test case "
                                      "result; must be followed by '[(num)]: "
                                      "<reason>' but found '%s'") %
@@ -186,7 +186,7 @@ parse_with_reason_and_arg(const std::string& status, const std::string& rest)
     optional<int> arg;
     if (rest[delim] == '(') {
         const std::string::size_type delim2 = rest.find("):", delim);
-        if (delim == std::string::npos)
+        if (delim2 == std::string::npos)
             throw engine::format_error(F("Mismatched '(' in %s") % rest);
 
         const std::string argstr = rest.substr(delim + 1, delim2 - delim - 1);
@@ -198,6 +198,9 @@ parse_with_reason_and_arg(const std::string& status, const std::string& rest)
         delim = delim2 + 1;
     }
 
+    if (rest.size() - delim < 3 || rest.compare(delim, 2, ": ") != 0)
+        throw engine::format_error(F("%s must be followed by ': <reason>'") %
+                                   status);
     const std::string reason = rest.substr(delim + 2);
 
     if (status == "expected_exit")

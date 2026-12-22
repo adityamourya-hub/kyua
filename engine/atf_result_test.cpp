@@ -151,6 +151,12 @@ PARSE_OK(expected_exit__ok__specific, engine::atf_result::expected_exit,
          "expected_exit(712): some known exit code\n");
 PARSE_BROKEN(expected_exit__bad_int, "Invalid integer.*45a3",
              "expected_exit(45a3): this is broken\n");
+PARSE_BROKEN(expected_exit__unclosed_arg, "Mismatched",
+             "expected_exit(0\n");
+PARSE_BROKEN(expected_exit__no_reason, "expected_exit.*reason",
+             "expected_exit(0):\n");
+PARSE_BROKEN(expected_exit__bad_prefix, "Invalid format",
+             "expected_exit!: reason\n");
 
 PARSE_OK(expected_failure__ok, engine::atf_result::expected_failure, none,
          "a b c", "expected_failure: a b c\n");
@@ -164,6 +170,10 @@ PARSE_OK(expected_signal__ok__specific, engine::atf_result::expected_signal,
          "expected_signal(712): some known signal code\n");
 PARSE_BROKEN(expected_signal__bad_int, "Invalid integer.*45a3",
              "expected_signal(45a3): this is broken\n");
+PARSE_BROKEN(expected_signal__no_reason, "expected_signal.*reason",
+             "expected_signal: \n");
+PARSE_BROKEN(expected_signal__no_space, "expected_signal.*reason",
+             "expected_signal(9):killed\n");
 
 PARSE_OK(expected_timeout__ok, engine::atf_result::expected_timeout, none,
          "a b c", "expected_timeout: a b c\n");
@@ -646,11 +656,16 @@ ATF_INIT_TEST_CASES(tcs)
     ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_exit__ok__any);
     ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_exit__ok__specific);
     ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_exit__bad_int);
+    ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_exit__unclosed_arg);
+    ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_exit__no_reason);
+    ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_exit__bad_prefix);
     ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_failure__ok);
     ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_failure__blanks);
     ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_signal__ok__any);
     ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_signal__ok__specific);
     ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_signal__bad_int);
+    ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_signal__no_reason);
+    ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_signal__no_space);
     ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_timeout__ok);
     ATF_ADD_TEST_CASE(tcs, atf_result__parse__expected_timeout__blanks);
     ATF_ADD_TEST_CASE(tcs, atf_result__parse__failed__ok);
