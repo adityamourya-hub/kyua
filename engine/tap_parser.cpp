@@ -107,8 +107,10 @@ class tap_parser : utils::noncopyable {
             all_skipped_reason = skip_matches.get(2);
             if (all_skipped_reason.empty())
                 all_skipped_reason = "No reason specified";
-        } else {
-            if (plan.first > plan.second)
+        } else if (plan.first > plan.second) {
+            const auto end = plan_matches.get(0).size();
+            if (plan != engine::all_skipped_plan ||
+                line.find_first_not_of(" \t\r", end) != std::string::npos)
                 throw engine::format_error(F("Found reversed plan %s..%s") %
                                            plan.first % plan.second);
         }
@@ -205,6 +207,13 @@ public:
                     "not bail out");
 
             if (plan.get() == engine::all_skipped_plan) {
+                // A bare 1..0 is valid only if no test points were emitted.
+                if (all_skipped_reason.empty()) {
+                    if (ok_count != 0 || not_ok_count != 0)
+                        throw engine::format_error(
+                            "Reported plan differs from actual executed tests");
+                    all_skipped_reason = "No reason specified";
+                }
                 return engine::tap_summary::new_all_skipped(all_skipped_reason);
             } else {
                 const std::size_t exp_count = plan.get().second -

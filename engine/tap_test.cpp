@@ -48,6 +48,7 @@ extern "C" {
 #include "utils/fs/operations.hpp"
 #include "utils/fs/path.hpp"
 #include "utils/optional.ipp"
+#include "utils/process/status.hpp"
 
 namespace config = utils::config;
 namespace datetime = utils::datetime;
@@ -152,6 +153,33 @@ ATF_TEST_CASE_BODY(test__all_tests_pass_but_exit_failure)
     run_one(this, "pass_but_exit_failure", exp_result);
 }
 
+ATF_TEST_CASE_WITHOUT_HEAD(test__skip_all_exit_status);
+ATF_TEST_CASE_BODY(test__skip_all_exit_status)
+{
+    const engine::tap_interface interface;
+    const fs::path output("tap.txt");
+    const fs::path unused(".");
+    atf::utils::create_file(output.str(), "1..0\n");
+
+    const model::test_result skipped(model::test_result_skipped,
+                                     "No reason specified");
+    const model::test_result broken(
+        model::test_result_broken,
+        "Dubious test program: reported all tests as skipped but returned exit "
+        "code 70");
+
+    ATF_REQUIRE_EQ(skipped, interface.compute_result(
+        utils::make_optional(utils::process::status::fake_exited(0)),
+        unused, output, unused));
+    ATF_REQUIRE_EQ(broken, interface.compute_result(
+        utils::make_optional(utils::process::status::fake_exited(70)),
+        unused, output, unused));
+    atf::utils::create_file(output.str(), "1..0 # SKIP missing device\n");
+    ATF_REQUIRE_EQ(broken, interface.compute_result(
+        utils::make_optional(utils::process::status::fake_exited(70)),
+        unused, output, unused));
+}
+
 ATF_TEST_CASE_WITHOUT_HEAD(test__signal_is_broken);
 ATF_TEST_CASE_BODY(test__signal_is_broken)
 {
@@ -203,6 +231,7 @@ ATF_INIT_TEST_CASES(tcs)
     ATF_ADD_TEST_CASE(tcs, test__all_tests_pass);
     ATF_ADD_TEST_CASE(tcs, test__all_tests_pass_but_exit_failure);
     ATF_ADD_TEST_CASE(tcs, test__some_tests_fail);
+    ATF_ADD_TEST_CASE(tcs, test__skip_all_exit_status);
     ATF_ADD_TEST_CASE(tcs, test__signal_is_broken);
     ATF_ADD_TEST_CASE(tcs, test__timeout_is_broken);
     ATF_ADD_TEST_CASE(tcs, test__configuration_variables);

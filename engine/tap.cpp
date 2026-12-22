@@ -74,6 +74,12 @@ tap_to_result(const engine::tap_summary& summary, const process::status& status)
     }
 
     if (summary.plan() == engine::all_skipped_plan) {
+        if (status.exitstatus() != EXIT_SUCCESS)
+            return model::test_result(
+                model::test_result_broken,
+                F("Dubious test program: reported all tests as skipped "
+                  "but returned exit code %s") %
+                    status.exitstatus());
         return model::test_result(model::test_result_skipped,
                                   summary.all_skipped_reason());
     }

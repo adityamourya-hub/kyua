@@ -253,6 +253,16 @@ ATF_TEST_CASE_BODY(parse_tap_output__skip_all_without_reason)
     ATF_REQUIRE_EQ(exp_summary, summary);
 }
 
+ATF_TEST_CASE_WITHOUT_HEAD(parse_tap_output__bare_zero_plan);
+ATF_TEST_CASE_BODY(parse_tap_output__bare_zero_plan)
+{
+    const engine::tap_summary summary = do_parse("1..0\n# ok - tests\n");
+    ATF_REQUIRE_EQ(engine::all_skipped_plan, summary.plan());
+    ATF_REQUIRE_EQ("No reason specified", summary.all_skipped_reason());
+    ATF_REQUIRE_THROW_RE(engine::load_error, "differs from actual",
+                         do_parse("not ok 1\n1..0\n"));
+}
+
 ATF_TEST_CASE_WITHOUT_HEAD(parse_tap_output__skip_all_invalid);
 ATF_TEST_CASE_BODY(parse_tap_output__skip_all_invalid)
 {
@@ -398,6 +408,7 @@ ATF_INIT_TEST_CASES(tcs)
     ATF_ADD_TEST_CASE(tcs, parse_tap_output__all_pass);
     ATF_ADD_TEST_CASE(tcs, parse_tap_output__some_fail);
     ATF_ADD_TEST_CASE(tcs, parse_tap_output__skip_and_todo_variants);
+    ATF_ADD_TEST_CASE(tcs, parse_tap_output__bare_zero_plan);
     ATF_ADD_TEST_CASE(tcs, parse_tap_output__skip_all_without_reason);
     ATF_ADD_TEST_CASE(tcs, parse_tap_output__skip_all_with_reason);
     ATF_ADD_TEST_CASE(tcs, parse_tap_output__skip_all_invalid);
