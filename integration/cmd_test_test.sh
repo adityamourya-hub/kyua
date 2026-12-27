@@ -77,35 +77,36 @@ EOF
 }
 
 
-atf_test_case workdir_cleanup_failure cleanup
+atf_test_case workdir_cleanup_failure
 workdir_cleanup_failure_head() {
     atf_set require.progs kyua
     atf_set require.user unprivileged
 }
 workdir_cleanup_failure_body() {
-    cat >Kyuafile <<EOF
+    atf_check mkdir -p tmp
+    test_tmpdir="$(mktemp -d "$(pwd)/tmp/workdir.XXXXXX")" || \
+        atf_fail "Cannot create private temporary directory"
+    trap 'chmod u+w "${test_tmpdir}" && rm -rf "${test_tmpdir}"' EXIT
+
+    cat >"${test_tmpdir}/Kyuafile" <<EOF
 syntax(2)
 test_suite("integration")
 plain_test_program{name="helper"}
 EOF
 
     # rm_r restores permissions inside the control directory.  Revoke
-    # write access to its parent instead, only in our private TMPDIR.
-    atf_check mkdir tmp
-    test_tmpdir="$(realpath tmp)"
-    export TMPDIR="${test_tmpdir}"
-    cat >helper <<EOF
+    # write access to its parent, where the helper is installed.
+    cat >"${test_tmpdir}/helper" <<'EOF'
 #!/bin/sh
-chmod -Rf -w "${test_tmpdir}"
+chmod u-w "$(dirname "$0")"
 EOF
-    chmod +x helper
+    atf_check chmod +x "${test_tmpdir}/helper"
 
+    # Keep atf_check's own control files in a writable directory.
     atf_check -s exit:1 -e ignore \
         -o match:"helper:main  ->  broken: Failed to clean up" \
-        -o match:"0/1 passed \(1 broken," kyua test
-}
-workdir_cleanup_failure_cleanup() {
-    chmod -Rf +w "${TMPDIR:=tmp}"
+        -o match:"0/1 passed \(1 broken," \
+        env TMPDIR="${test_tmpdir}" kyua test -k "${test_tmpdir}/Kyuafile"
 }
 
 
